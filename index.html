@@ -25,7 +25,7 @@
   --warn: #9b2c2c;
   /* field colours */
   --f-psych: #6b4fa0; --f-anth: #a2522b; --f-cog: #1f7a8c; --f-soc: #3d6b2f;
-  --f-ling: #9c3a6c; --f-arch: #7a6420; --f-phil: #3f4f8f; --f-abn: #b23a3a;
+  --f-ling: #9c3a6c; --f-arch: #7a6420; --f-phil: #3f4f8f; --f-abn: #b23a3a; --f-fit: #b45309;
   --display: "Newsreader", Georgia, "Times New Roman", serif;
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -36,7 +36,7 @@
     --accent: #8db4ea; --accent-soft: #1f2d44; --free: #7fd3a6; --free-bg: #18352a;
     --borrow: #e9bd73; --borrow-bg: #3a2c14; --warn: #f19a9a;
     --f-psych: #b9a2e6; --f-anth: #e79b74; --f-cog: #74c6d6; --f-soc: #9fcf8a;
-    --f-ling: #e290bb; --f-arch: #d6bd6a; --f-phil: #a3b1ec; --f-abn: #f29b9b;
+    --f-ling: #e290bb; --f-arch: #d6bd6a; --f-phil: #a3b1ec; --f-abn: #f29b9b; --f-fit: #f5b56b;
     color-scheme: dark;
   }
 }
@@ -45,7 +45,7 @@
   --accent: #8db4ea; --accent-soft: #1f2d44; --free: #7fd3a6; --free-bg: #18352a;
   --borrow: #e9bd73; --borrow-bg: #3a2c14; --warn: #f19a9a;
   --f-psych: #b9a2e6; --f-anth: #e79b74; --f-cog: #74c6d6; --f-soc: #9fcf8a;
-  --f-ling: #e290bb; --f-arch: #d6bd6a; --f-phil: #a3b1ec; --f-abn: #f29b9b;
+  --f-ling: #e290bb; --f-arch: #d6bd6a; --f-phil: #a3b1ec; --f-abn: #f29b9b; --f-fit: #f5b56b;
   color-scheme: dark;
 }
 
@@ -176,6 +176,22 @@ footer a { color: var(--ink-soft); }
       <label class="check"><input type="checkbox" id="english"> English only</label>
       <button class="btn primary" type="submit">Search</button>
     </form>
+    <div class="searchrow" id="search-options">
+      <select id="range" aria-label="Published">
+        <option value="30d">Published: last 30 days</option>
+        <option value="12m">Published: last 12 months</option>
+        <option value="5y">Published: last 5 years</option>
+        <option value="any">Published: any time</option>
+      </select>
+      <select id="scope" aria-label="Search in" hidden>
+        <option value="all">Search in: all subjects</option>
+        <option value="fields">Search in: my fields only</option>
+      </select>
+      <select id="order" aria-label="Order" hidden>
+        <option value="best">Order: best match</option>
+        <option value="new">Order: newest first</option>
+      </select>
+    </div>
     <p class="note" id="setting-note" hidden></p>
     <div class="status" id="status" aria-live="polite"></div>
   </section>
@@ -198,9 +214,6 @@ footer a { color: var(--ink-soft); }
 /* ============ SETTINGS — edit here ============ */
 // Paste your free OpenAlex key between the quotes. Leave empty to run without one.
 const OPENALEX_KEY = "d56rwrZzIuPRVJYDe0qKMn";
-// How far back "recent" goes.
-const ARTICLE_DAYS = 30;
-const BOOK_MONTHS = 12;
 // Classics: public-domain years (US).
 const CLASSICS_TO_YEAR = 1930;
 const PAGE = 25;
@@ -209,6 +222,7 @@ const PAGE = 25;
    oa: OpenAlex subfield ids · doaj: DOAJ subject terms · epmc: Europe PMC query (optional)
    ia: Internet Archive subject terms · ol: Open Library subjects · match: words used to label results */
 const ABN_RE = /psychopatholog|abnormal psych|psychology, pathological|mental (illness|disorder)|insan|hysteri|neuros[ie]s|psychos[ie]s|psychotic|schizophren|personality disorder|bipolar|obsessive|ptsd|post-?traumatic|eating disorder|anxiety disorder|depressive disorder|dissociat|psychiatr/i;
+const FIT_RE = /exercis|fitness|physical activity|training|strength|aerobic|endurance|muscle|cardiorespiratory|high-intensity|physical performance|athlet|sport|gymnastic|calisthenic|physical education/i;
 const FIELDS = [
   { id: "psych", name: "Psychology", color: "--f-psych",
     oa: [3202, 3203, 3204, 3205, 3206, 3207],
@@ -261,6 +275,15 @@ const FIELDS = [
     doajExtra: { code: 'B1-5802', title: '(consciousness OR mind OR mental OR cognition OR perception OR emotion)', re: /conscious|mind|mental|cogniti|percept|emotion/i },
     ia: ['philosophy of mind', 'consciousness', 'mind and body'], ol: ['philosophy of mind', 'consciousness'],
     match: /philosophy of mind|consciousness|mind and body|philosoph/i },
+  { id: "fit", name: "Body fitness", color: "--f-fit",
+    // sports medicine, physical therapy and physiology, narrowed to exercise and fitness studies
+    oa: [3612, 2732, 2737], oaInSummary: true, oaSearch: 'exercise OR fitness OR "physical activity" OR "resistance training" OR "strength training" OR "aerobic training" OR "endurance training" OR "muscle strength" OR "cardiorespiratory fitness" OR "high-intensity interval" OR "physical performance"',
+    doaj: ['GV557-1198.995', 'RC1200-1245'],
+    doajExtra: { code: 'QP1-981', title: '(exercise OR fitness OR "physical activity" OR training OR "muscle strength" OR aerobic)', re: FIT_RE },
+    epmc: '(TITLE:exercise OR TITLE:"physical activity" OR TITLE:fitness OR TITLE:"resistance training" OR TITLE:"strength training" OR TITLE:"aerobic training" OR TITLE:"high-intensity interval" OR TITLE:"muscle strength")',
+    ia: ['physical education and training', 'physical fitness', 'gymnastics', 'calisthenics', 'muscle strength', 'bodybuilding'],
+    ol: ['physical fitness', 'exercise', 'strength training', 'bodybuilding', 'sports medicine'],
+    match: FIT_RE },
 ];
 
 /* Research setting: finds studies done in a place or on its people, by searching titles and abstracts
@@ -324,8 +347,8 @@ async function readingList() {
 }
 
 const SHELVES = {
-  articles: { blurb: `Free-to-read journal articles from the last ${ARTICLE_DAYS} days, newest first.` },
-  books: { blurb: `Open-access books from the last ${BOOK_MONTHS} months, plus recent books you can borrow free from Open Library.` },
+  articles: { get blurb() { return state.q ? `Free-to-read journal articles matching “${state.q}”, published ${RANGE_TEXT[state.range.articles] === "any time" ? "at any time" : "in " + RANGE_TEXT[state.range.articles]}.` : `Free-to-read journal articles from ${RANGE_TEXT[state.range.articles]}, newest first.`; } },
+  books: { get blurb() { return `Open-access books from ${RANGE_TEXT[state.range.books]}, plus books you can borrow free from Open Library.`; } },
   classics: { blurb: `Public-domain classics (published up to ${CLASSICS_TO_YEAR}), free to read and download.` },
   reading: { blurb: "Books you've added by hand, with where to read each one. Some aren't free online." },
 };
@@ -341,6 +364,9 @@ let state = {
   q: "",
   sort: "downloads",
   english: store.get("english", true),
+  range: { articles: "30d", books: "12m" },  // how far back each shelf looks
+  scope: "all",                              // when searching: all subjects, or only my fields
+  order: "best",                             // when searching: best match or newest
   setting: store.get("setting", ""),
 };
 let run = 0;              // increments on every new search; stale responses are dropped
@@ -376,7 +402,7 @@ async function getJSON(url, { timeout = 30000, headers } = {}) {
     throw e;
   } finally { clearTimeout(t); }
 }
-const clean = s => (s || "").replace(/["\\:()\[\]{}^~*?!/+&|]/g, " ").replace(/\s+/g, " ").trim();
+const clean = s => (s || "").replace(/["\\:()\[\]{}^~*?!/+&|,]/g, " ").replace(/\s+/g, " ").trim();
 const normTitle = t => (t || "").toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 80);
 const MONTHS = ["january","february","march","april","may","june","july","august","september","october","november","december"];
 function monthNum(m) { if (!m) return 1; const n = parseInt(m, 10); if (n >= 1 && n <= 12) return n; const i = MONTHS.findIndex(x => String(m).toLowerCase().startsWith(x.slice(0, 3))); return i >= 0 ? i + 1 : 1; }
@@ -388,6 +414,18 @@ function looksEnglish(t) {
   const other = (w.match(/ (de|la|el|los|las|del|em|os|das|dos|une|des|le|les|und|der|die|das|il|della|na|no|do|da|para|por|con|sobre|y|e|en|et|al|ao|w|z|i|och|het|van|een|eine|ein|zur|zum|im|mit|von|für|ist|sind|yang|dan|di|pada|dari|untuk|dengan|terhadap|akibat|dalam|ke|ini|itu|atau|bagi|oleh|sebagai) /g) || []).length + (/[ãõçñ]|ção|ões/.test(w) ? 2 : 0);
   return en > other || (en === 0 && other === 0 && /^[\x00-\x7f]*$/.test(t));
 }
+// The start date for the chosen "Published" range ("" = any time)
+function rangeStart(kind) {
+  const r = state.range[kind] || "any", d = new Date(today);
+  if (r === "30d") d.setDate(d.getDate() - 30);
+  else if (r === "12m") d.setMonth(d.getMonth() - 12);
+  else if (r === "5y") d.setFullYear(d.getFullYear() - 5);
+  else return "";
+  return iso(d);
+}
+const RANGE_TEXT = { "30d": "the last 30 days", "12m": "the last 12 months", "5y": "the last 5 years", any: "any time" };
+const searchAll = () => !!state.q && state.scope === "all";   // search beyond the chosen fields
+const bestMatch = () => !!state.q && state.order === "best";  // order by relevance instead of date
 const activeFields = () => FIELDS.filter(f => state.fields.has(f.id));
 function labelFields(texts) {
   const s = texts.filter(Boolean).join(" | ");
@@ -417,28 +455,35 @@ async function openalex(kind, page) {
   if (state.english) base.push("language:en");
   const placeTerms = SETTINGS[state.setting] ? settingQuery(SETTINGS[state.setting].terms, "") : "";
   if (placeTerms) base.push("title_and_abstract.search:" + placeTerms);
-  if (kind === "articles") base.push("type:article", "primary_location.source.type:journal", `from_publication_date:${iso(daysAgo(ARTICLE_DAYS))}`);
-  else { const d = new Date(today); d.setMonth(d.getMonth() - BOOK_MONTHS); base.push("type:book", "primary_location.source.type:!repository", `from_publication_date:${iso(d)}`); }
+  if (kind === "articles") base.push("type:article", "primary_location.source.type:journal");
+  else base.push("type:book", "primary_location.source.type:!repository");
+  const from = rangeStart(kind);
+  if (from) base.push(`from_publication_date:${from}`);
+  // Search: the exact words must appear in the title or summary ("fasting" won't match "fast")
+  const q = clean(state.q);
+  if (q) base.push("title_and_abstract.search.exact:" + q);
 
   // Two query groups: plain subfields, and "philosophy of mind" (philosophy + mind keywords)
   const groups = [];
-  for (const f of fields.filter(f => f.oaSearch)) {
+  if (searchAll()) groups.push({ filter: base, search: q });
+  else for (const f of fields.filter(f => f.oaSearch)) {
     if (f.oaInSummary) {
       // keywords must appear in the title or summary (not just somewhere in a full book)
       const t = placeTerms ? `(${placeTerms}) AND (${f.oaSearch})` : f.oaSearch;
       const filter = [...base.filter(x => !x.startsWith("title_and_abstract.search:")), "title_and_abstract.search:" + t, "primary_topic.subfield.id:" + f.oa.join("|")];
-      groups.push({ label: f.id, filter, search: clean(state.q) });
+      groups.push({ label: f.id, filter, search: q });
     } else {
-      groups.push({ label: f.id, filter: [...base, "primary_topic.subfield.id:" + f.oa.join("|")], search: state.q ? `(${f.oaSearch}) AND (${clean(state.q)})` : f.oaSearch });
+      groups.push({ label: f.id, filter: [...base, "primary_topic.subfield.id:" + f.oa.join("|")], search: q ? `(${f.oaSearch}) AND (${q})` : f.oaSearch });
     }
   }
-  const ids = oaFilterIds(fields);
-  if (ids.length) groups.push({ filter: [...base, "primary_topic.subfield.id:" + ids.join("|")], search: clean(state.q) });
+  const ids = searchAll() ? [] : oaFilterIds(fields);
+  if (ids.length) groups.push({ filter: [...base, "primary_topic.subfield.id:" + ids.join("|")], search: q });
   const select = "id,doi,title,publication_date,authorships,primary_location,best_oa_location,primary_topic,open_access" + (SETTINGS[state.setting] ? ",abstract_inverted_index" : "");
   const out = [];
   for (const g of groups) {
     const perPage = kind === "articles" ? PAGE * 2 : PAGE; // fetch extra, since the quality floor drops some
-    const p = new URLSearchParams({ filter: g.filter.join(","), sort: "publication_date:desc", "per-page": perPage, page, select });
+    const sort = bestMatch() && g.search ? "relevance_score:desc" : "publication_date:desc";
+    const p = new URLSearchParams({ filter: g.filter.join(","), sort, "per-page": perPage, page, select });
     if (g.search) p.set("search", g.search);
     let data;
     const url = "https://api.openalex.org/works?" + p;
@@ -448,7 +493,9 @@ async function openalex(kind, page) {
       if (OPENALEX_KEY && (e.status === 401 || e.status === 403)) data = await getJSONRetry(url); // bad key: try without
       else throw e;
     }
+    let rank = 0;
     for (const w of data.results || []) {
+      rank++;
       const loc = w.best_oa_location || w.primary_location || {};
       const link = loc.landing_page_url || loc.pdf_url || w.open_access?.oa_url || w.doi;
       if (!link || !w.title) continue;
@@ -466,13 +513,13 @@ async function openalex(kind, page) {
         if (S.otherContext && S.otherContext.test(text) && !aboutSetting(w.title)) continue;
       }
       const sub = w.primary_topic?.subfield?.id ? Number(String(w.primary_topic.subfield.id).split("/").pop()) : null;
-      const f = g.label ? [g.label] : FIELDS.filter(F => state.fields.has(F.id) && !F.oaSearch && F.oa.includes(sub)).map(F => F.id);
+      const f = g.label ? [g.label] : FIELDS.filter(F => (searchAll() || state.fields.has(F.id)) && !F.oaSearch && F.oa.includes(sub)).map(F => F.id);
       out.push({
         title: w.title, url: link, doi: w.doi,
         by: authorsText((w.authorships || []).map(a => a.author?.display_name)),
         venue: w.primary_location?.source?.display_name || "",
         date: w.publication_date, fields: f.length ? f : labelFields([w.primary_topic?.display_name]),
-        source: "OpenAlex", access: "free",
+        source: "OpenAlex", access: "free", rank,
       });
     }
     if ((data.results || []).length === perPage) cursors.openalexMore = true;
@@ -485,34 +532,40 @@ async function doaj(page) {
   const fields = activeFields();
   const parts = fields.flatMap(f => f.doaj).map(c => `bibjson.subject.code:"${c}"`);
   for (const f of fields.filter(f => f.doajExtra)) for (const x of [].concat(f.doajExtra)) parts.push(`(bibjson.subject.code:"${x.code}" AND bibjson.title:${x.title})`);
-  let q = "(" + parts.join(" OR ") + ")";
-  if (state.q) q += ` AND (${clean(state.q)})`;
-  q += ` AND created_date:>=${iso(daysAgo(ARTICLE_DAYS))}`;
+  // when searching everything, the words must be in the title or keywords (not just mentioned in passing)
+  const sq = clean(state.q);
+  let q = searchAll() ? `(bibjson.title:(${sq}) OR bibjson.keywords:(${sq}))` : "(" + parts.join(" OR ") + ")";
+  if (state.q && !searchAll()) q += ` AND (${clean(state.q)})`;
+  const from = rangeStart("articles");
+  if (from) q += ` AND created_date:>=${from}`;
   if (state.english) q += ` AND bibjson.journal.language:"EN"`;
   if (SETTINGS[state.setting]) { const t = settingQuery(SETTINGS[state.setting].terms, ""); q += ` AND (bibjson.title:(${t}) OR bibjson.abstract:(${t}))`; }
   const size = state.english ? PAGE * 2 : PAGE;
-  const url = `https://doaj.org/api/search/articles/${encodeURIComponent(q)}?page=${page}&pageSize=${size}&sort=created_date:desc`;
+  const url = `https://doaj.org/api/search/articles/${encodeURIComponent(q)}?page=${page}&pageSize=${size}` + (bestMatch() ? "" : "&sort=created_date:desc");
   const data = await getJSON(url);
   const out = [];
+  let rank = 0;
   for (const r of data.results || []) {
+    rank++;
     const b = r.bibjson || {};
     const doi = (b.identifier || []).find(i => i.type === "doi")?.id;
     const link = (b.link || []).find(l => l.type === "fulltext")?.url || (doi ? "https://doi.org/" + doi : null);
     if (!link || !b.title) continue;
     if (state.english && !looksEnglish(b.title)) continue;
     const codes = (b.subject || []).map(s => s.code);
-    const f = FIELDS.filter(F => state.fields.has(F.id) && (
+    const f = FIELDS.filter(F => (searchAll() || state.fields.has(F.id)) && (
       F.doaj.some(c => codes.includes(c)) ||
       (F.doajExtra && [].concat(F.doajExtra).some(x => codes.includes(x.code) && x.re.test(b.title)))
     )).map(F => F.id);
-    if (!f.length) continue;
+    if (!f.length && !searchAll()) continue;
     out.push({
-      title: b.title, url: link, doi: doi ? "https://doi.org/" + doi.toLowerCase() : null,
+      title: b.title, url: link, rank, doi: doi ? "https://doi.org/" + doi.toLowerCase() : null,
       by: authorsText((b.author || []).map(a => a.name)),
       venue: b.journal?.title || "",
       date: r.created_date,
-      dateText: b.year ? new Date(+b.year, monthNum(b.month) - 1).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : null,
-      sortDate: b.year ? `${b.year}-${String(monthNum(b.month)).padStart(2, "0")}-01` : r.created_date, fields: f, source: "DOAJ", access: "free",
+      dateText: b.year && new Date(+b.year, monthNum(b.month) - 1) <= today ? new Date(+b.year, monthNum(b.month) - 1).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : null,
+      // journals sometimes list a future issue date; then use the date it went online
+      sortDate: b.year && `${b.year}-${String(monthNum(b.month)).padStart(2, "0")}-01` <= iso(today) ? `${b.year}-${String(monthNum(b.month)).padStart(2, "0")}-01` : r.created_date, fields: f, source: "DOAJ", access: "free",
     });
   }
   if ((data.results || []).length === size) cursors.doajMore = true;
@@ -522,22 +575,25 @@ async function doaj(page) {
 // --- Europe PMC (articles; psychology & cognitive science only) ---
 async function europepmc() {
   const fields = activeFields().filter(f => f.epmc);
-  if (!fields.length) return null;
-  let q = "(" + fields.map(f => f.epmc).join(" OR ") + `) AND OPEN_ACCESS:y AND NOT SRC:PPR AND FIRST_PDATE:[${iso(daysAgo(ARTICLE_DAYS))} TO ${iso(today)}]`;
-  if (state.q) q += ` AND (${clean(state.q)})`;
+  if (!fields.length && !searchAll()) return null;
+  let q = (searchAll() ? `(${clean(state.q)})` : "(" + fields.map(f => f.epmc).join(" OR ") + ")") + " AND OPEN_ACCESS:y AND NOT SRC:PPR";
+  const from = rangeStart("articles");
+  if (from) q += ` AND FIRST_PDATE:[${from} TO ${iso(today)}]`;
+  if (state.q && !searchAll()) q += ` AND (${clean(state.q)})`;
   if (state.english) q += " AND LANG:eng";
   if (SETTINGS[state.setting]) q += ` AND (${settingQuery(SETTINGS[state.setting].terms, "TITLE_ABS:")})`;
   const p = new URLSearchParams({ query: q, format: "json", pageSize: PAGE, cursorMark: cursors.epmc || "*" });
   const data = await getJSON("https://www.ebi.ac.uk/europepmc/webservices/rest/search?" + p, { timeout: 45000 });
   cursors.epmc = data.nextCursorMark;
   cursors.epmcMore = (data.resultList?.result || []).length === PAGE;
-  return (data.resultList?.result || []).filter(r => r.title && (r.pmcid || r.doi)).map(r => ({
+  return (data.resultList?.result || []).filter(r => r.title && (r.pmcid || r.doi)).map((r, i) => ({
+    rank: i + 1,
     title: r.title.replace(/\.$/, ""),
     url: r.pmcid ? `https://europepmc.org/article/PMC/${r.pmcid}` : "https://doi.org/" + r.doi,
     doi: r.doi ? "https://doi.org/" + r.doi.toLowerCase() : null,
     by: authorsText((r.authorString || "").split(", ")),
     venue: r.journalTitle || "", date: r.firstPublicationDate,
-    fields: labelFields([r.title, r.journalTitle]).length ? labelFields([r.title, r.journalTitle]) : fields.map(f => f.id).slice(0, 1),
+    fields: labelFields([r.title, r.journalTitle]).length || searchAll() ? labelFields([r.title, r.journalTitle]) : fields.map(f => f.id).slice(0, 1),
     source: "Europe PMC", access: "free",
   }));
 }
@@ -545,17 +601,17 @@ async function europepmc() {
 // --- Open Library (books you can borrow) ---
 async function openlibrary(page) {
   const subs = activeFields().flatMap(f => f.ol);
-  let q = "(" + subs.map(s => `subject:"${s}"`).join(" OR ") + ") ebook_access:borrowable" + (state.english ? " language:eng" : "") + (SETTINGS[state.setting] ? ` subject:"${SETTINGS[state.setting].label}"` : "");
+  let q = (searchAll() ? "" : "(" + subs.map(s => `subject:"${s}"`).join(" OR ") + ") ") + "ebook_access:borrowable" + (state.english ? " language:eng" : "") + (SETTINGS[state.setting] ? ` subject:"${SETTINGS[state.setting].label}"` : "");
   if (state.q) q = clean(state.q) + " " + q;
-  const p = new URLSearchParams({ q, sort: "new", limit: PAGE, page, fields: "key,title,author_name,first_publish_year,subject,ia,lending_identifier_s" });
+  const p = new URLSearchParams({ q, ...(bestMatch() ? {} : { sort: "new" }), limit: PAGE, page, fields: "key,title,author_name,first_publish_year,subject,ia,lending_identifier_s" });
   const data = await getJSON("https://openlibrary.org/search.json?" + p);
   cursors.olMore = (data.docs || []).length === PAGE;
-  return (data.docs || []).filter(d => d.title && (!state.english || looksEnglish(d.title))).map(d => {
+  return (data.docs || []).filter(d => d.title && (!state.english || looksEnglish(d.title))).map((d, i) => {
     const id = d.lending_identifier_s || (d.ia || [])[0];
     return {
       title: d.title, url: id ? `https://archive.org/details/${id}` : `https://openlibrary.org${d.key}`,
       by: authorsText(d.author_name), venue: "Open Library", date: d.first_publish_year ? String(d.first_publish_year) : "",
-      fields: labelFields((d.subject || []).slice(0, 40)), source: "Open Library", access: "borrow",
+      fields: labelFields((d.subject || []).slice(0, 40)), source: "Open Library", access: "borrow", rank: i + 1,
     };
   });
 }
@@ -563,7 +619,7 @@ async function openlibrary(page) {
 // --- Internet Archive (public-domain classics) ---
 async function archive(page) {
   const subs = activeFields().flatMap(f => f.ia);
-  let q = `mediatype:texts AND subject:(${subs.map(s => `"${s}"`).join(" OR ")}) AND date:[1700-01-01 TO ${CLASSICS_TO_YEAR}-12-31] AND NOT collection:inlibrary AND NOT collection:printdisabled${state.english ? " AND language:(eng OR English)" : ""}`;
+  let q = `mediatype:texts${searchAll() ? "" : ` AND subject:(${subs.map(s => `"${s}"`).join(" OR ")})`} AND date:[1700-01-01 TO ${CLASSICS_TO_YEAR}-12-31] AND NOT collection:inlibrary AND NOT collection:printdisabled AND NOT title:(catalogue OR catalog OR "annual report" OR record OR yearbook OR minutes OR bulletin OR exhibitors)${state.english ? " AND language:(eng OR English)" : ""}`;
   if (SETTINGS[state.setting]) { const S = SETTINGS[state.setting]; q += ` AND (subject:(${S.classicsSubjects.map(x => `"${x}"`).join(" OR ")}) OR title:(${S.label}))`; }
   if (state.q) q += ` AND (${clean(state.q)})`;
   const sort = { downloads: "downloads desc", old: "date asc", new: "date desc" }[state.sort];
@@ -658,6 +714,7 @@ function addItems(list) {
 function sorted() {
   if (state.shelf === "classics" || state.shelf === "reading") return items; // already in order
   const key = i => i.sortDate || i.date || "";
+  if (bestMatch()) return [...items].sort((a, b) => (a.rank || 99) - (b.rank || 99));
   // Books: open-access first by date, then borrowables by date
   if (state.shelf === "books") return [...items].sort((a, b) => (a.access === b.access ? String(key(b)).localeCompare(String(key(a))) : a.access === "free" ? -1 : 1));
   return [...items].sort((a, b) => String(key(b)).localeCompare(String(key(a))));
@@ -719,6 +776,17 @@ function updateSettingNote() {
     ? `Showing classics about ${SETTINGS[state.setting].label}.`
     : `Showing studies whose title or summary names ${SETTINGS[state.setting].label} or one of its states or cities, wherever the authors are based.`;
 }
+function updateSearchOptions() {
+  const dated = state.shelf === "articles" || state.shelf === "books";
+  $("#range").hidden = !dated;
+  if (dated) $("#range").value = state.range[state.shelf];
+  $("#scope").hidden = !state.q || state.shelf === "reading";
+  $("#scope").value = state.scope;
+  $("#order").hidden = !state.q || !dated;
+  $("#order").value = state.order;
+  $("#search-options").hidden = $("#range").hidden && $("#scope").hidden && $("#order").hidden;
+  $("#shelf-blurb").textContent = SHELVES[state.shelf].blurb;
+}
 function setShelf() {
   const h = location.hash.replace("#", "");
   state.shelf = SHELVES[h] ? h : "articles";
@@ -726,10 +794,23 @@ function setShelf() {
   $("#shelf-blurb").textContent = SHELVES[state.shelf].blurb;
   updateSettingNote();
   $("#sort").hidden = state.shelf !== "classics";
+  updateSearchOptions();
   load(true);
 }
 
-$("#search-form").addEventListener("submit", e => { e.preventDefault(); state.q = $("#q").value.trim(); load(true); });
+$("#search-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const was = state.q; state.q = $("#q").value.trim();
+  // A new search reaches back 5 years unless you've already picked a range
+  if (state.q && !was) for (const k of ["articles", "books"]) if (state.range[k] === (k === "articles" ? "30d" : "12m")) state.range[k] = "5y";
+  if (!state.q && was) state.range = { articles: "30d", books: "12m" };
+  updateSearchOptions(); load(true);
+});
+$("#range").addEventListener("change", e => { state.range[state.shelf] = e.target.value; updateSearchOptions(); load(true); });
+$("#scope").addEventListener("change", e => { state.scope = e.target.value; load(true); });
+$("#order").addEventListener("change", e => { state.order = e.target.value; load(true); });
+// Clearing the search box (its × button) goes back to browsing
+$("#q").addEventListener("input", e => { if (!e.target.value && state.q) $("#search-form").requestSubmit(); });
 $("#setting").value = SETTINGS[state.setting] ? state.setting : "";
 $("#setting").addEventListener("change", e => { state.setting = e.target.value; store.set("setting", state.setting); updateSettingNote(); load(true); });
 $("#english").checked = state.english;
