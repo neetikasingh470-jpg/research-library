@@ -342,7 +342,8 @@ const READING_LIST = [
 ];
 async function readingList() {
   const q = state.q.toLowerCase();
-  return READING_LIST.filter(b => !q || (b.title + " " + b.by).toLowerCase().includes(q))
+  return READING_LIST.filter(b => b.fields.some(f => state.fields.has(f)))   // follow the field buttons
+    .filter(b => !q || (b.title + " " + b.by).toLowerCase().includes(q))
     .map(b => ({ ...b, source: "Reading list" }));
 }
 
@@ -693,7 +694,9 @@ async function load(fresh) {
   $("#more").hidden = !plan.some(([, , flag]) => cursors[flag]);
   if (!items.length) { $("#empty").hidden = false; $("#empty").textContent = Object.values(sources).every(s => s.cls === "fail")
       ? "The catalogues aren't answering right now. Try again in a few minutes."
-      : "Nothing found. Try another field or a broader search."; }
+      : state.shelf === "reading"
+        ? "Nothing on your reading list for these fields yet. Send Claude a list of books to add."
+        : "Nothing found. Try another field or a broader search."; }
 }
 
 function addItems(list) {
